@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Thots prövning</title>
+<meta name="description" content="Ett mattespel för årskurs 4: sex våningar i Thots pyramid, en för varje kapitel.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Manrope:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="thot/style.css">
+</head>
+<body>
+<div id="stage">
+  <canvas id="cv" aria-label="En mörk gång i pyramiden, upplyst av en fackla"></canvas>
+  <div class="grain"></div><div class="vig"></div>
+  <div id="wall" hidden></div>
+  <div id="ui">
+    <div class="work">
+      <div id="vault" hidden></div>
+      <div id="slab"><div id="sheet"></div></div>
+      <div id="speech"><div id="pic" hidden></div><p id="cap" aria-live="polite"></p></div>
+    </div>
+    <p class="hint" id="hint" hidden></p>
+    <div id="keys"></div>
+  </div>
+  <header id="hud">
+    <button id="back" data-act="back" aria-label="Till kartan" hidden><svg viewBox="0 0 24 24"><path d="M14.500 6l-6 6 6 6"/></svg></button>
+    <span class="place"></span>
+    <span class="st" id="tor" aria-label="Facklor"></span>
+    <span class="st" id="gold" aria-label="Guld"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/></svg><b>0</b></span>
+    <span class="st" id="keyslot" aria-label="Nyckel"><svg viewBox="0 0 24 24"><circle cx="7.5" cy="12" r="4"/><path d="M11.5 12H21M17 12v4M20.5 12v3"/></svg></span>
+    <button id="snd" data-act="sound" aria-label="Ljud av eller på"><svg viewBox="0 0 24 24"><path d="M4 9.500h3.500L12 6v12l-4.500-3.500H4z"/><path class="w" d="M15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></svg></button>
+  </header>
+  <div id="title"><p class="over">Sex våningar · sex kapitel</p><h1>Thots prövning</h1><p class="go"></p></div>
+  <div id="map" class="card" hidden></div>
+  <div id="end" class="card" hidden><h2></h2><p class="won"></p><p class="text"></p><button class="go" data-act="advance">Till kartan</button></div>
+</div>
+<script type="module" src="thot/js/main.js"></script>
+</body>
+</html>
