@@ -320,6 +320,19 @@ assert.equal(typedOf(make('shapes', 'vriden')), '444');
   assert.match(miss(make('area', 6, 4, false, true), 'f0', '20'), /omkretsen/);
   assert.equal(miss(make('headadd', 38, 47), 'f2', '86'), null, 'an ordinary slip is not called a known mistake');
 }
+// "It should start where you left off, and for new users it should go to main menu": nothing saved told a new player from
+// one who had played, or which room a player was in when the game was closed.
+{
+  const store = memoryStorage(), pr = createProgress(store);
+  assert.ok(pr.isNew, 'a player with nothing saved is not taken for new');
+  pr.here = 'clock';
+  assert.ok(!pr.isNew, 'a player inside a room is taken for new');
+  assert.equal(createProgress(store).here, 'clock', 'the room a player was in is forgotten when the game is closed');
+  const chose = createProgress(memoryStorage()); chose.floor = 'v3'; assert.ok(!chose.isNew, 'a player who chose a floor is taken for new');
+  // saved before floors could be chosen: chambers done, no floor
+  const old = memoryStorage(); old.setItem('thot.v1', JSON.stringify({ gold: 40, done: { add: true } }));
+  assert.ok(!createProgress(old).isNew, 'a player with finished chambers is taken for new');
+}
 // Every floor has unique rooms, and a trial that reaches back to earlier floors.
 {
   const ids = LEVELS.flatMap(l => rooms(l).map(c => c.id)).filter(id => id != 'vault');

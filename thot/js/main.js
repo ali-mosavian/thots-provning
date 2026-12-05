@@ -1,5 +1,5 @@
 // Composition root: builds the parts, hands them to each other, and runs the visit:
-// title, then the map, then one chamber script at a time.
+// title, then the pyramid or the place last left, then one chamber script at a time.
 import { createClock, clamp } from './engine/clock.js';
 import { STRIDE } from './engine/scene.js';
 import { createBus, bindInput } from './engine/input.js';
@@ -71,10 +71,12 @@ async function play(chamber) {
   Object.assign(ctx, { chamber, flags: {}, run: { door: 0, streak: 0, bias: 0, torches: 3, clean: at?.clean ?? 0, total: at?.total ?? 0 } });
   const level = floor(), up = LEVELS[LEVELS.indexOf(level) + 1];
   ctx.above = up;
+  if (chamber.id) progress.here = chamber.id;
   scene.build(wayOf(script), { dark: chamber.dark, hall: level.look, above: up?.look }); audio.hush(!!chamber.dark);
   chamber.ready?.(scene);
   setTorches(3); screen.key(false); screen.place(chamber.title); screen.back(true);
   await runScript(script, ctx);
+  if (chamber.id) progress.here = null;
   audio.hush(false);
   screen.say(''); screen.back(false);
   const n = progress.stars(chamber), won = chamber == level.trial && up;
@@ -84,8 +86,8 @@ async function play(chamber) {
   if (won) progress.floor = up.id;
   screen.reset(); ctx.chamber = null;
 }
-async function hub() {
-  for (let view = 'map'; ;) {
+async function hub(view = 'map') {
+  for (; ;) {
     const level = floor();
     // the map is always met at the foot of the floor, and every floor has its own light
     stage.dataset.floor = level.id; scene.build([], { hall: level.look }); screen.back(false); screen.place(level.name);
@@ -103,7 +105,7 @@ async function hub() {
 function abandon() {
   if (!ctx.chamber) return;
   scope.forEach(stop => stop()); clock.clear(); screen.reset(); wall.hide(); vault.hide(); audio.music('calm'); audio.hush(false);
-  ctx.chamber = null;
+  ctx.chamber = null; progress.here = null;
   hub();
 }
 async function start() {
@@ -113,8 +115,10 @@ async function start() {
   audio.unlock(); audio.sfx.ignite(); screen.title(false);
   await clock.tween(scene.torch, 'lit', 1, 1700);
   const peek = PEEKS[[...asked].find(name => PEEKS[name])];
-  if (peek) await play(peek);
-  hub();
+  // a player who closed the game inside a room is back in it; a new player first meets the pyramid, any other the floor last stood on
+  const room = rooms(floor()).find(c => c.id == progress.here);
+  if (peek ?? room) await play(peek ?? room);
+  hub(progress.isNew ? 'floors' : 'map');
 }
 
 const tick = dt => { clock.tick(dt); scene.update(clock.t, dt); };

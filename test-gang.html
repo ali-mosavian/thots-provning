@@ -14,11 +14,13 @@ const BOT = `const T=window.__thot,f=[],$=s=>document.querySelector(s),real=ms=>
   const pick=id=>{for(let i=0;i<12&&$('#map .on').dataset.arg!=id;i++)key('ArrowDown');key('Enter')};
   // one move: answer the selected box (wrongly if asked), otherwise press on
   const act=wrong=>{if(solving())key(wrong?String((+want()+1)%10):want());else if(!T.map.open)key(' ')};
-  const until=async(ok,opts={})=>{for(let i=0;i<(opts.max??1500)&&!ok();i++){act(opts.wrong?.());await T.step(.4);opts.each?.();if(i%8==7)await breathe()}return ok()};`;
+  const until=async(ok,opts={})=>{for(let i=0;i<(opts.max??1500)&&!ok();i++){act(opts.wrong?.());await T.step(.4);opts.each?.();if(i%8==7)await breathe()}return ok()};
+  // most tests play floor 2: a new player meets the pyramid first and chooses it there
+  const home=async()=>{await until(()=>T.map.open);if($('#map ol.floors')){$('#map [data-arg=v2]').click();await T.step(.3)}};`;
 
 // The stone tablet rose in front of the torch at a sealed door, so the player's own light was hidden while they worked.
 const TORCH = `(async()=>{${BOT}
-  await until(()=>T.map.open);
+  await home();
   // The first view once had a black bar down the lit wall: a foreground pillar that read as a shadow with nothing to cast it.
   // Between the torch and Thot's panel the wall must not go dark and then light again.
   {T.scene.render(T.clock.t);const cv=$('#cv'),k=cv.width/T.scene.size.W,at=(fn,v)=>Math.round(fn(v)*k),x0=at(T.scene.sx,150),w=at(T.scene.sx,370)-x0,y0=at(T.scene.sy,-90),h=at(T.scene.sy,-30)-y0;
@@ -49,7 +51,7 @@ const KEYS = `(async()=>{${BOT}
   // The music played at one level throughout, so it competed with the sums. This reads the level the game asks for, not the sound itself.
   let solveMax=0,travelMin=9,sawWall=false;
   const each=()=>{const l=T.MUSIC[T.audio.mode];if(solving())solveMax=Math.max(solveMax,l);if(T.scene.aim.follow)travelMin=Math.min(travelMin,l);sawWall||=wallUp()};
-  await until(()=>T.map.open);pick('add');
+  await home();pick('add');
   if(!await until(()=>atDoor(1),{each}))return['never reached the first door with keys only'];
   // a clean pretest means the method is known, so the lesson must be skipped
   if(sawWall)f.push('Thot showed the lesson although both pretest sums were right');
@@ -95,7 +97,7 @@ const TOUR = floors => `(async()=>{${BOT}
     for(const k of T.slab.el.querySelectorAll('.num .c.sm'))if(at(k).b>at(ds[0]).y+ds[0].offsetHeight*.35)return say('a remainder box of '+p.text+' is not above the digits');
     for(const d of T.slab.el.querySelectorAll('.num .c.fx'))if(path.isPointInFill(mid(d))!=(d.dataset.col==col))return say('the ring is around the wrong digit of '+p.text+' at box '+T.slab.sel);
     if(!path.isPointInFill(mid(T.slab.el.querySelector('.den .c.fx'))))say('the ring leaves out the divisor of '+p.text)};
-  await until(()=>T.map.open);
+  await home();
   // on a phone the map is taller than the screen; centred, its top slid up under the top bar where no scrolling reaches it
   if($('#map').firstElementChild.offsetTop<44)f.push('the top of the map sits under the top bar (at '+$('#map').firstElementChild.offsetTop+'px)');
   // leaving a chamber half way must bring the map back
@@ -130,7 +132,7 @@ const TOUR = floors => `(async()=>{${BOT}
 
 // Stars and taking up a room: a chamber left after two obstacles goes on from the third without its lesson, and its end shows what was won.
 const STARS = `(async()=>{${BOT}
-  await until(()=>T.map.open);
+  await home();
   $('#map [data-arg=floors]').click();await T.step(.3);
   if($('#map').querySelectorAll('ol.floors button').length!=6)return['the pyramid does not show six floors'];
   $('#map [data-arg=v1]').click();await T.step(.3);
@@ -155,7 +157,7 @@ const STARS = `(async()=>{${BOT}
 
 // Tabellvalvet: a round of the table. The player types products; a miss is shown worked out, typed once, and asked again after two others.
 const VAULT = `(async()=>{${BOT}
-  await until(()=>T.map.open);
+  await home();
   $('#map [data-arg=vault]').click();
   const q=()=>$('#vault .f').textContent,val=()=>q().match(/\\d+/g).reduce((a,b)=>a*b,1),same=(a,b)=>a.match(/\\d+/g).sort()+''==b.match(/\\d+/g).sort()+'';
   const type=async s=>{for(const d of String(s))key(d);await T.step(1.3)};
@@ -179,7 +181,7 @@ const VAULT = `(async()=>{${BOT}
 // "All the levels are the same": the six floors were one corridor under a wash of colour laid over the picture.
 // Each floor chosen in the pyramid must be painted as a hall of its own, and its own obstacle must stand in its first chamber.
 const HALLS = `(async()=>{${BOT}
-  await until(()=>T.map.open);
+  await home();
   const mean=()=>{T.scene.render(T.clock.t);const c=$('#cv'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,m=[0,0,0];for(let i=0;i<d.length;i+=16)for(let k=0;k<3;k++)m[k]+=d[i+k];return m.map(v=>v*16/d.length)};
   const seen=[],own={v1:'scroll',v2:'lift',v3:'sun',v4:'grain',v5:'ferry',v6:'balance'};
   for(const l of T.LEVELS){
@@ -202,24 +204,51 @@ const jobs = [[375, 812, TORCH, 'torch', '2d'], [900, 600, TORCH, 'torch', '2d']
   [375, 667, TOUR(['v1', 'v3']), 'floors', '2d'], [375, 667, TOUR(['v4', 'v5', 'v6']), 'floors', '2d']]
   .filter(j => !only || j[3] == only), fails = [];
 let left = jobs.length;
-// The local server once sent no charset, so the page opened on its own was read as Latin-1 and the title showed "PR\u00c4\u2021\u00b6VNING".
+const out = document.getElementById('out'), done = () => { out.textContent = --left ? `running, ${left} left` : fails.length ? 'FAIL\n' + fails.join('\n') : 'ok'; };
+// a frame with the game in it, once the game is up
+const open = (w, h, src) => new Promise(up => {
+  const f = document.createElement('iframe');
+  f.style.cssText = `width:${w}px;height:${h}px;border:0`; f.src = src;
+  f.onload = async () => { for (let i = 0; i < 400 && !f.contentWindow.__thot; i++) await new Promise(r => setTimeout(r, 50)); up(f); };
+  document.body.appendChild(f);
+});
+// The local server once sent no charset, so the page opened on its own was read as Latin-1 and the title showed "PRÄ‡¶VNING".
 // An iframe inherits this page's encoding and cannot show that, so the header is read instead.
 fetch('index.html').then(r => { const t = r.headers.get('content-type') || ''; if (!/utf-8/i.test(t)) fails.push(`the page is served without a UTF-8 charset (${t})`); });
-for (const [w, h, driver, name, kind] of jobs) {
-  const f = document.createElement('iframe');
-  f.style.cssText = `width:${w}px;height:${h}px;border:0`;
-  f.src = 'index.html?fresh&mute' + (kind == '3d' ? '#3d' : '');
-  f.onload = async () => {
-    for (let i = 0; i < 400 && !f.contentWindow.__thot; i++) await new Promise(r => setTimeout(r, 50));
-    // the tests once played the game's sound aloud, six games at once, every time they ran
-    if (f.contentWindow.__thot?.audio.on) fails.push(`${w}px ${name}: the sound is on while testing`);
-    // Outside the artifact viewer nothing zeroed the body's margin: the stage stood 8 px in from every edge and lost its last 16 px.
-    const r = f.contentDocument.getElementById('stage').getBoundingClientRect();
-    if (r.left || r.top || r.width != w || r.height != h) fails.push(`${w}px ${name}: the stage does not fill the window (${[r.left, r.top, r.width, r.height]})`);
-    if (f.contentWindow.__thot?.scene.kind != kind) fails.push(`${w}px ${name}: the scene is ${f.contentWindow.__thot?.scene.kind}, not ${kind}`);
-    try { for (const m of await f.contentWindow.eval(driver)) fails.push(`${w}px ${name} ${kind}: ${m}`); } catch (e) { fails.push(`${w}px ${name} ${kind}: crashed: ${e.message}`); }
-    document.getElementById('out').textContent = --left ? `running, ${left} left` : fails.length ? 'FAIL\n' + fails.join('\n') : 'ok';
-  };
-  document.body.appendChild(f);
+for (const [w, h, driver, name, kind] of jobs) open(w, h, 'index.html?fresh&mute' + (kind == '3d' ? '#3d' : '')).then(async f => {
+  // the tests once played the game's sound aloud, six games at once, every time they ran
+  if (f.contentWindow.__thot?.audio.on) fails.push(`${w}px ${name}: the sound is on while testing`);
+  // Outside the artifact viewer nothing zeroed the body's margin: the stage stood 8 px in from every edge and lost its last 16 px.
+  const r = f.contentDocument.getElementById('stage').getBoundingClientRect();
+  if (r.left || r.top || r.width != w || r.height != h) fails.push(`${w}px ${name}: the stage does not fill the window (${[r.left, r.top, r.width, r.height]})`);
+  if (f.contentWindow.__thot?.scene.kind != kind) fails.push(`${w}px ${name}: the scene is ${f.contentWindow.__thot?.scene.kind}, not ${kind}`);
+  try { for (const m of await f.contentWindow.eval(driver)) fails.push(`${w}px ${name} ${kind}: ${m}`); } catch (e) { fails.push(`${w}px ${name} ${kind}: crashed: ${e.message}`); }
+  done();
+});
+
+// "It should start where you left off, and for new users it should go to main menu": every visit began on the map of floor 2,
+// whoever came and wherever they had been. Three visits with what the browser keeps between them: a new player meets the
+// pyramid, one who closed the game inside a room is back in it, and one who left for the map meets that floor's map.
+if (!only || only == 'start') {
+  left++;
+  const KEYS_ = ['thot.v1', 'thot.facts.v1'], kept = KEYS_.map(k => localStorage.getItem(k)), say = m => fails.push('375px start: ' + m);
+  const visit = async driver => { const f = await open(375, 667, 'index.html?mute'); try { for (const m of await f.contentWindow.eval(`(async()=>{${BOT}${driver};return f})()`)) say(m); } catch (e) { say('crashed: ' + e.message); } f.remove(); };
+  const landed = `await until(()=>T.map.open||T.ctx.chamber);await T.step(.3);`;
+  (async () => {
+    KEYS_.forEach(k => localStorage.removeItem(k));
+    await visit(`${landed}
+      if(!$('#map ol.floors')||T.ctx.chamber)return['a new player did not start at the pyramid'];
+      $('#map [data-arg=v3]').click();await T.step(.3);$('#map [data-arg=clock]').click();await T.step(1);
+      if(T.ctx.chamber?.id!='clock')f.push('the first chamber of floor 3 did not open')`);
+    await visit(`${landed}
+      if(T.ctx.chamber?.id!='clock'||T.map.open)return['a player who closed the game inside a chamber started '+(T.map.open?'on a map':'in '+T.ctx.chamber?.id)];
+      if(T.level.id!='v3')f.push('back in the chamber, the floor is '+T.level.id);
+      key('Escape');await T.step(.5);
+      if(!T.map.open)f.push('Escape did not leave the chamber for the map')`);
+    await visit(`${landed}
+      if(T.ctx.chamber)return['a player who had left for the map started inside '+T.ctx.chamber.id];
+      if($('#map ol.floors')||!$('#map [data-arg=clock]'))f.push('a player who left from the map of floor 3 did not start there')`);
+    KEYS_.forEach((k, i) => kept[i] == null ? localStorage.removeItem(k) : localStorage.setItem(k, kept[i]));
+  })().then(done);
 }
 </script>

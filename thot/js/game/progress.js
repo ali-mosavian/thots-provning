@@ -4,7 +4,7 @@ export const DAY = 864e5, GAPS = [1, 3, 7, 21], GOOD = .8;
 const KEY = 'thot.v1';
 
 export function createProgress(storage, now = Date.now) {
-  const s = { gold: 0, done: {}, skills: {}, runs: {}, at: {}, floor: null };
+  const s = { gold: 0, done: {}, skills: {}, runs: {}, at: {}, floor: null, here: null };
   try { Object.assign(s, JSON.parse(storage.getItem(KEY))); } catch (e) { /* no storage: progress lasts for this visit */ }
   const save = () => { try { storage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* same */ } };
   const today = () => Math.floor(now() / DAY);
@@ -14,6 +14,11 @@ export function createProgress(storage, now = Date.now) {
     // the floor last stood on
     get floor() { return s.floor; },
     set floor(id) { s.floor = id; save(); },
+    // the room the player is in, from entering it until it is finished or left for the map
+    get here() { return s.here; },
+    set here(id) { s.here = id; save(); },
+    // nothing has been chosen, entered or won yet
+    get isNew() { return !(s.floor || s.here || s.gold || Object.keys(s.done).length); },
     isDone: id => !!s.done[id],
     // A room is finished with `clean` of its `total` tasks right at the first try. Its best run is what counts.
     finish(id, clean = 0, total = 0) {
