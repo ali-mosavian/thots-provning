@@ -10,21 +10,45 @@ Play: https://ali-mosavian.github.io/thots-provning/
 ## Run
 
 ```bash
-python3 serve.py 8791
+npm install
+```
+
+```bash
+npm run build
+```
+
+```bash
+npm run serve
 ```
 
 Then open http://localhost:8791/.
 
-## Test
+## Check
 
 ```bash
-node test-thot.mjs
+npm run check
 ```
 
-With the server running, http://localhost:8791/test-gang.html plays the game in the browser and prints `ok` or the failures.
+```bash
+npm test
+```
+
+The browser tests play the game itself. Build them with `npm run build:test`, serve, and open http://localhost:8791/test/. The page prints `ok` or the failures.
 
 ## Layout
 
-- `thot/js/levels/` holds the floors as data: chambers, their lessons and the obstacles on the way.
-- `thot/js/math/` makes the problems and `thot/js/game/` runs a chamber.
-- `thot/js/engine/` draws the halls and `thot/js/ui/` the tablet, the map and the keys.
+TypeScript in `src/`, one folder for each layer. A layer only knows the ones below it.
+
+| Folder    | What it holds                                                               |
+| --------- | --------------------------------------------------------------------------- |
+| `levels/` | The floors as data: chambers, their lessons and the obstacles on the way    |
+| `game/`   | The rules: running a chamber's script, tasks, obstacles, progress and stars |
+| `ui/`     | The tablet, the pictures, the map and the keys                              |
+| `math/`   | The problems: one method for each skill, as pure data                       |
+| `engine/` | The clock, input, sound, saving, and the scene that draws the halls         |
+
+`src/main.ts` builds the parts and hands them to each other.
+
+Things that come in kinds are registries: a math method, a picture, an obstacle, a hall, a script command or a floor is a new module and one line where it is registered.
+
+A push to `main` is checked, tested, built and published by `.github/workflows/pages.yml`.

@@ -1,0 +1,20 @@
+{
+  "name": "thots-provning",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.ts",
+    "build:test": "node build.ts --with-tests",
+    "check": "tsc --noEmit",
+    "test": "node --test \"test/unit/**/*.test.ts\"",
+    "format": "prettier --write .",
+    "serve": "node serve.ts 8791"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/three": "^0.128.0",
+    "esbuild": "^0.28.2",
+    "prettier": "^3.10.2",
+    "typescript": "^7.0.2"
+  }
+}
